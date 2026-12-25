@@ -2,21 +2,27 @@ name: Corrections
 on: [push, workflow_dispatch]
 permissions:
   contents: write
-env:
-  GENERATE_CV: '1'
-  FETCH_URL: ''
 jobs:
   fix:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q reportlab
       - run: |
-          curl -s https://raw.githubusercontent.com/StephanieAms/portfolio-stephanieamsellem/main/.github/workflows/maj.yml > /tmp/maj.yml
-          sed -n "/<<'PY'/,/^          PY$/p" /tmp/maj.yml | sed '1d;$d;s/^          //' > /tmp/fix.py
-          python3 /tmp/fix.py
+          python3 - <<'PY'
+          import pathlib
+          for p in pathlib.Path('.').rglob('*.html'):
+              if '.github' in p.parts: continue
+              s=p.read_text(encoding='utf-8',errors='ignore')
+              s=s.replace('partouches@gmail.com','stephanie.partouche.amsellem@gmail.com')
+              s=s.replace('Olénia Studio','').replace('Olenia Studio','')
+              s=s.replace('formatrice de formateurs','conceptrice pédagogique')
+              p.write_text(s,encoding='utf-8')
+              print(p,'leonard' in s.lower(),'olénia' in s.lower())
+          PY
+          for f in cv-stephanie-amsellem-fr.pdf cv-stephanie-amsellem-en.pdf cv-stephanie-amsellem.pdf; do curl -sL https://portfolio-stephanieamsellem.netlify.app/$f -o $f; done
       - run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A
-          git diff --cached --quiet || (git commit -m 'Corrections mail et CV' && git push)
+          git diff --cached --quiet || (git commit -m 'Corrections mail et CV chambre 407' && git push)
